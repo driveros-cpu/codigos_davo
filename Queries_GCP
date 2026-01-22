@@ -1,0 +1,13 @@
+--- cruce de internacionales con cartera
+
+with cc_py as(
+  
+  SELECT * FROM `teco-prod-dl-openwater-0d8d.vw_flow_bi.CARTERA_CLIENTES` 
+WHERE Fecha_cierre = "2025-12-01" 
+      and Producto_pais = 'PARAGUAY'
+--      and ClienteSRCId = 'PPY9486882'
+)
+select distinct * from `teco-dev-flow-mc-4862.SANDBOX.cartera_py_210126` py
+left join cc_py cc on cc.ClienteSRCId = py.ClienteSRCId
+--where py.ClienteSRCId = 'PPY9228662'
+order by py.ClienteSRCId
