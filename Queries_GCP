@@ -11,3 +11,57 @@ select distinct * from `teco-dev-flow-mc-4862.SANDBOX.cartera_py_210126` py
 left join cc_py cc on cc.ClienteSRCId = py.ClienteSRCId
 --where py.ClienteSRCId = 'PPY9228662'
 order by py.ClienteSRCId
+
+-----cruce migrados con datos de cartera y red para CX
+WITH cc_a_dic25 AS (
+  SELECT
+    PersonaDocumentoNumero,
+    CuentaCodigo,
+    Customer_mnv,
+    Sabores,
+    Producto,
+    REGEXP_EXTRACT(CAST(Customer_mnv AS STRING), r'(\d+)$') AS customer_id_norm ---esto es porque en cc ya hay ids con el "flow:" delante, y me rompia el join
+  FROM `teco-prod-dl-openwater-0d8d.vw_flow_bi.CARTERA_CLIENTES`
+  WHERE Fecha_cierre = "2025-12-01"
+    AND Producto_pais = 'ARGENTINA'
+    AND Sabores NOT IN ('FLOW CLASICO HD', 'FLOW BASICO')
+    AND Customer_mnv IS NOT NULL
+    AND Tipo = 'PRODUCTO'
+),
+
+dm_parque AS (
+  SELECT
+    region,
+    subregion,
+    cuentacodigo,
+    numero_identificacion,
+    apellido,
+    nombre,
+    provincia,
+    crm,
+    tipored
+  FROM `teco-prod-edw-5e1b.ue4_fulfillment_pub.dm_parque_unificado`
+  WHERE fecha_foto = "2025-12-10" --- ultima fecha de actualizacion
+)
+
+SELECT DISTINCT
+  mi.*,
+  cc.PersonaDocumentoNumero,
+  cc.CuentaCodigo,
+  cc.Customer_mnv,
+  cc.Sabores,
+  cc.Producto,
+  dm.region,
+  dm.subregion,
+  dm.cuentacodigo,
+  dm.numero_identificacion,
+  dm.apellido,
+  dm.nombre,
+  dm.provincia,
+  dm.crm,
+  dm.tipored
+FROM `teco-dev-flow-mc-4862.SANDBOX.migrados_al_220126` mi
+LEFT JOIN cc_a_dic25 cc
+  ON cc.customer_id_norm = CAST(mi.CUSTOMER_ID AS STRING)
+LEFT JOIN dm_parque dm
+  ON cc.CuentaCodigo = dm.cuentacodigo;
